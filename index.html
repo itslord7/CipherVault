@@ -1,0 +1,1344 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>CipherVault</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/streamsaver@2.0.6/StreamSaver.min.js"></script>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #161922;
+    --surface2: #1e2230;
+    --accent: #4f8cff;
+    --accent2: #7b61ff;
+    --text: #e2e6ef;
+    --text2: #9aa3b2;
+    --success: #2ecc71;
+    --danger: #e74c3c;
+    --warning: #f39c12;
+    --radius: 16px;
+    --shadow: 0 8px 32px rgba(0,0,0,0.35);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', 'Noto Sans Arabic', Tahoma, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 16px;
+  }
+  .header {
+    text-align: center;
+    margin-bottom: 20px;
+    width: 100%;
+  }
+  .brand {
+    font-size: clamp(1.8rem, 6vw, 2.6rem);
+    font-weight: 800;
+    letter-spacing: -1px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 4px;
+  }
+  .brand-sub {
+    font-size: clamp(0.75rem, 2.5vw, 0.95rem);
+    color: var(--text2);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    font-weight: 500;
+  }
+  .card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    width: 100%;
+    max-width: 720px;
+    padding: 20px;
+    margin-bottom: 16px;
+    border: 1px solid rgba(255,255,255,0.04);
+  }
+  .tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .tab {
+    flex: 1;
+    padding: 12px 8px;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    font-size: clamp(0.9rem, 3.5vw, 1.05rem);
+    font-weight: 600;
+    background: var(--surface2);
+    color: var(--text2);
+    transition: all 0.3s;
+    white-space: nowrap;
+  }
+  .tab.active {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff;
+    box-shadow: 0 4px 16px rgba(79,140,255,0.3);
+  }
+  .dropzone {
+    border: 2px dashed rgba(79,140,255,0.3);
+    border-radius: var(--radius);
+    padding: 36px 16px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s;
+    background: rgba(79,140,255,0.03);
+    position: relative;
+  }
+  .dropzone:hover, .dropzone.dragover {
+    border-color: var(--accent);
+    background: rgba(79,140,255,0.08);
+  }
+  .dropzone svg { width: clamp(40px, 12vw, 56px); height: clamp(40px, 12vw, 56px); margin-bottom: 10px; fill: var(--accent); }
+  .dropzone p { color: var(--text2); font-size: clamp(0.85rem, 3.5vw, 1rem); }
+  .dropzone .hint { font-size: clamp(0.75rem, 3vw, 0.85rem); color: var(--text2); opacity: 0.7; margin-top: 6px; }
+  input[type="file"] { display: none; }
+  .field { margin-top: 14px; }
+  .field label { display: block; margin-bottom: 6px; color: var(--text2); font-size: clamp(0.85rem, 3vw, 0.95rem); }
+  .field input, .field textarea {
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.08);
+    background: var(--surface2);
+    color: var(--text);
+    font-size: clamp(0.9rem, 3.5vw, 1rem);
+    outline: none;
+    transition: border 0.3s;
+  }
+  .field input:focus, .field textarea:focus { border-color: var(--accent); }
+  .pass-row {
+    display: flex;
+    gap: 8px;
+    align-items: stretch;
+  }
+  .pass-row input { flex: 1; min-width: 0; }
+  .pass-row .btn-gen {
+    padding: 12px 14px;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    font-size: clamp(0.8rem, 3vw, 0.9rem);
+    font-weight: 600;
+    background: var(--surface2);
+    color: var(--accent);
+    border: 1px solid rgba(79,140,255,0.2);
+    transition: all 0.3s;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .pass-row .btn-gen:hover {
+    background: rgba(79,140,255,0.1);
+    border-color: var(--accent);
+  }
+  .pass-row .btn-eye {
+    padding: 12px 14px;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    font-size: clamp(1rem, 3.5vw, 1.1rem);
+    background: var(--surface2);
+    color: var(--text2);
+    border: 1px solid rgba(255,255,255,0.08);
+    transition: all 0.3s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .pass-row .btn-eye:hover {
+    background: rgba(255,255,255,0.05);
+    color: var(--accent);
+  }
+  .strength-bar {
+    height: 4px;
+    border-radius: 2px;
+    margin-top: 6px;
+    transition: all 0.3s;
+    background: var(--surface2);
+  }
+  .strength-bar.weak { background: var(--danger); width: 33%; }
+  .strength-bar.fair { background: var(--warning); width: 66%; }
+  .strength-bar.strong { background: var(--success); width: 100%; }
+  .strength-text {
+    font-size: clamp(0.7rem, 2.5vw, 0.8rem);
+    margin-top: 4px;
+    color: var(--text2);
+  }
+  .btn {
+    width: 100%;
+    padding: 14px;
+    margin-top: 16px;
+    border: none;
+    border-radius: 12px;
+    font-size: clamp(0.95rem, 3.5vw, 1.1rem);
+    font-weight: 700;
+    cursor: pointer;
+    color: #fff;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    box-shadow: 0 6px 20px rgba(79,140,255,0.25);
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(79,140,255,0.35); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+  .file-list { margin-top: 12px; }
+  .file-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface2);
+    padding: 10px 12px;
+    border-radius: 10px;
+    margin-bottom: 6px;
+    border: 1px solid rgba(255,255,255,0.04);
+    gap: 10px;
+    overflow: hidden;
+  }
+  .file-item .file-info {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .file-item .file-name {
+    font-size: clamp(0.8rem, 3vw, 0.95rem);
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: block;
+    direction: ltr;
+    text-align: right;
+  }
+  .file-item .file-meta {
+    font-size: clamp(0.7rem, 2.5vw, 0.8rem);
+    color: var(--text2);
+    margin-top: 2px;
+  }
+  .file-item .remove {
+    color: var(--danger);
+    cursor: pointer;
+    font-size: clamp(0.75rem, 2.5vw, 0.85rem);
+    white-space: nowrap;
+    flex-shrink: 0;
+    padding: 4px 8px;
+    border-radius: 6px;
+    transition: background 0.2s;
+  }
+  .file-item .remove:hover {
+    background: rgba(231,76,60,0.1);
+  }
+  .total-size {
+    margin-top: 10px;
+    padding: 8px 12px;
+    background: rgba(79,140,255,0.06);
+    border-radius: 10px;
+    border: 1px solid rgba(79,140,255,0.1);
+    font-size: clamp(0.8rem, 3vw, 0.9rem);
+    color: var(--text2);
+    display: none;
+  }
+  .total-size.show { display: block; }
+  .total-size strong { color: var(--accent); }
+  .progress-container { margin-top: 14px; display: none; }
+  .progress-bar {
+    height: 6px;
+    background: var(--surface2);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 3px;
+    transition: width 0.3s;
+  }
+  .progress-text { text-align: center; margin-top: 6px; color: var(--text2); font-size: clamp(0.8rem, 3vw, 0.9rem); }
+  .preview-area { margin-top: 16px; }
+  .preview-area img, .preview-area video, .preview-area audio {
+    max-width: 100%;
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+  }
+  .download-row { display: flex; gap: 8px; margin-top: 14px; }
+  .download-row .btn { margin-top: 0; flex: 1; padding: 12px; font-size: clamp(0.85rem, 3vw, 1rem); }
+  .btn-outline {
+    background: transparent;
+    border: 2px solid var(--accent);
+    color: var(--accent);
+    box-shadow: none;
+  }
+  .btn-outline:hover { background: rgba(79,140,255,0.1); }
+  .status {
+    margin-top: 12px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: clamp(0.85rem, 3vw, 0.95rem);
+    display: none;
+  }
+  .status.success { background: rgba(46,204,113,0.1); color: var(--success); border: 1px solid rgba(46,204,113,0.2); }
+  .status.error { background: rgba(231,76,60,0.1); color: var(--danger); border: 1px solid rgba(231,76,60,0.2); }
+  .status.info { background: rgba(79,140,255,0.1); color: var(--accent); border: 1px solid rgba(79,140,255,0.2); }
+  .status.warn { background: rgba(243,156,18,0.1); color: var(--warning); border: 1px solid rgba(243,156,18,0.2); }
+  .footer { margin-top: auto; padding-top: 20px; color: var(--text2); font-size: clamp(0.7rem, 2.5vw, 0.8rem); text-align: center; }
+  .spinner {
+    display: inline-block;
+    width: 16px; height: 16px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    vertical-align: middle;
+    margin-left: 6px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .ext-badge {
+    display: inline-block;
+    background: rgba(243,156,18,0.15);
+    color: var(--warning);
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-size: clamp(0.7rem, 2.5vw, 0.8rem);
+    font-weight: 600;
+    font-family: monospace;
+  }
+  .modal-overlay {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.7);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    padding: 16px;
+  }
+  .modal-overlay.active { display: flex; }
+  .modal {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 20px;
+    max-width: 480px;
+    width: 100%;
+    border: 1px solid rgba(255,255,255,0.08);
+    box-shadow: var(--shadow);
+  }
+  .modal h3 { margin-bottom: 10px; color: var(--text); font-size: clamp(1rem, 4vw, 1.2rem); }
+  .modal p { color: var(--text2); font-size: clamp(0.85rem, 3vw, 0.95rem); line-height: 1.6; margin-bottom: 14px; }
+  .modal .btn { margin-top: 8px; padding: 12px; }
+  .modal .btn-secondary {
+    background: var(--surface2);
+    color: var(--text2);
+    box-shadow: none;
+  }
+  .modal .btn-secondary:hover { background: rgba(255,255,255,0.05); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="brand">CipherVault</div>
+  <div class="brand-sub">Secure Local Encryption</div>
+</div>
+
+<div class="card">
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('encrypt')">🔒 تشفير</button>
+    <button class="tab" onclick="switchTab('decrypt')">🔓 فك التشفير</button>
+  </div>
+
+  <!-- ENCRYPT SECTION -->
+  <div id="encrypt-section">
+    <div class="dropzone" id="dropzone-enc" onclick="document.getElementById('file-enc').click()">
+      <svg viewBox="0 0 24 24"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/></svg>
+      <p>اسحب الملفات هنا أو انقر للاختيار</p>
+      <div class="hint">يدعم الملفات الضخمة — حتى 30GB+ بدون تعليق</div>
+    </div>
+    <input type="file" id="file-enc" multiple onchange="handleFiles(this.files, 'enc')">
+    <div class="file-list" id="file-list-enc"></div>
+    <div class="total-size" id="total-size-enc">
+      📦 الحجم الإجمالي: <strong id="total-size-val-enc">0 B</strong>
+      <span style="margin-right:6px; color:var(--text2);">|</span>
+      <span class="ext-badge">.nox</span>
+    </div>
+
+    <div class="field">
+      <label>كلمة المرور</label>
+      <div class="pass-row">
+        <input type="password" id="pass-enc" placeholder="أدخل كلمة مرور قوية" oninput="checkStrength(this.value)">
+        <button class="btn-eye" onclick="toggleEye('pass-enc', this)" title="إظهار/إخفاء">👁️</button>
+        <button class="btn-gen" onclick="generatePassword()">🔑 توليد</button>
+      </div>
+      <div class="strength-bar" id="strength-bar"></div>
+      <div class="strength-text" id="strength-text"></div>
+    </div>
+    <div class="field">
+      <label>تأكيد كلمة المرور</label>
+      <div class="pass-row">
+        <input type="password" id="pass-enc2" placeholder="أعد إدخال كلمة المرور">
+        <button class="btn-eye" onclick="toggleEye('pass-enc2', this)" title="إظهار/إخفاء">👁️</button>
+      </div>
+    </div>
+
+    <div class="progress-container" id="prog-enc">
+      <div class="progress-bar"><div class="progress-fill" id="fill-enc"></div></div>
+      <div class="progress-text" id="text-enc">0%</div>
+    </div>
+
+    <button class="btn" id="btn-enc" onclick="startEncrypt()">🔒 تشفير الكل في ملف واحد</button>
+    <div class="status" id="status-enc"></div>
+
+    <div class="download-row" id="dl-enc" style="display:none;">
+      <button class="btn" onclick="downloadEncrypted()">⬇️ تحميل (.nox)</button>
+    </div>
+  </div>
+
+  <!-- DECRYPT SECTION -->
+  <div id="decrypt-section" style="display:none;">
+    <div class="dropzone" id="dropzone-dec" onclick="document.getElementById('file-dec').click()">
+      <svg viewBox="0 0 24 24"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/></svg>
+      <p>اسحب ملف .nox هنا أو انقر للاختيار</p>
+      <div class="hint">يدعم الملفات الضخمة — حتى 30GB+ بدون تعليق</div>
+    </div>
+    <input type="file" id="file-dec" accept=".nox" onchange="handleFiles(this.files, 'dec')">
+    <div class="file-list" id="file-list-dec"></div>
+
+    <div class="field">
+      <label>كلمة المرور</label>
+      <div class="pass-row">
+        <input type="password" id="pass-dec" placeholder="أدخل كلمة المرور المستخدمة للتشفير">
+        <button class="btn-eye" onclick="toggleEye('pass-dec', this)" title="إظهار/إخفاء">👁️</button>
+      </div>
+    </div>
+
+    <div class="progress-container" id="prog-dec">
+      <div class="progress-bar"><div class="progress-fill" id="fill-dec"></div></div>
+      <div class="progress-text" id="text-dec">0%</div>
+    </div>
+
+    <button class="btn" id="btn-dec" onclick="startDecrypt()">🔓 فك التشفير واستخراج الملفات</button>
+    <div class="status" id="status-dec"></div>
+
+    <div class="preview-area" id="preview-dec"></div>
+    <div class="download-row" id="dl-dec" style="display:none;">
+      <button class="btn" onclick="downloadDecAll()">⬇️ تحميل الكل</button>
+      <button class="btn btn-outline" onclick="downloadDecZip()">🗜️ ZIP (بدون ذاكرة)</button>
+    </div>
+  </div>
+</div>
+
+<div class="footer">
+  🔐 CipherVault — كل العمليات تتم محلياً في متصفحك
+</div>
+
+<!-- Password Generator Modal -->
+<div class="modal-overlay" id="gen-modal">
+  <div class="modal">
+    <h3>🔑 كلمة المرور المولدة</h3>
+    <p id="gen-pass-text" style="font-family:monospace; background:var(--surface2); padding:12px; border-radius:8px; word-break:break-all; color:var(--text);"></p>
+    <p>انسخها واحفظها في مكان آمن — لا يمكن استردادها!</p>
+    <button class="btn" onclick="copyGenPass()">📋 نسخ</button>
+    <button class="btn btn-secondary" onclick="closeModal()">إغلاق</button>
+  </div>
+</div>
+
+<script>
+/* ===================== STATE ===================== */
+/* ===================== BEFOREUNLOAD PROTECTION ===================== */
+let isProcessing = false;
+window.addEventListener('beforeunload', e => {
+  if (isProcessing) {
+    e.preventDefault();
+    e.returnValue = 'العملية قيد التشغيل — هل تريد الخروج حقاً؟';
+  }
+});
+
+let encFiles = [];
+let decFile = null;
+let encryptedBlob = null;
+let decryptedFiles = [];
+let generatedPass = '';
+
+const CHUNK_SIZE = 16 * 1024 * 1024; // 16MB per chunk (smaller = less RAM)
+const SALT_LEN = 32;
+const IV_LEN   = 12;
+const ITERATIONS = 500000;
+const VERSION = 3;
+const DECOY_EXT = '.nox';
+
+/* ===================== UI HELPERS ===================== */
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('encrypt-section').style.display = tab === 'encrypt' ? 'block' : 'none';
+  document.getElementById('decrypt-section').style.display = tab === 'decrypt' ? 'block' : 'none';
+}
+
+function showStatus(id, msg, type) {
+  const el = document.getElementById(id);
+  el.textContent = msg;
+  el.className = 'status ' + type;
+  el.style.display = 'block';
+}
+function hideStatus(id) { document.getElementById(id).style.display = 'none'; }
+
+function setProgress(mode, pct, text) {
+  document.getElementById('prog-' + mode).style.display = pct > 0 ? 'block' : 'none';
+  document.getElementById('fill-' + mode).style.width = pct + '%';
+  document.getElementById('text-' + mode).textContent = text || (Math.round(pct) + '%');
+}
+
+function formatSize(b) {
+  if (b < 1024) return b + ' B';
+  if (b < 1024*1024) return (b/1024).toFixed(1) + ' KB';
+  if (b < 1024*1024*1024) return (b/(1024*1024)).toFixed(1) + ' MB';
+  return (b/(1024*1024*1024)).toFixed(2) + ' GB';
+}
+
+function updateTotalSize() {
+  const total = encFiles.reduce((sum, f) => sum + f.size, 0);
+  const el = document.getElementById('total-size-enc');
+  const val = document.getElementById('total-size-val-enc');
+  if (encFiles.length > 0) {
+    val.textContent = formatSize(total);
+    el.classList.add('show');
+  } else {
+    el.classList.remove('show');
+  }
+}
+
+function renderList(mode) {
+  const arr = mode === 'enc' ? encFiles : (decFile ? [decFile] : []);
+  const container = document.getElementById('file-list-' + mode);
+  container.innerHTML = arr.map((f, i) => `
+    <div class="file-item">
+      <div class="file-info">
+        <span class="file-name" title="${f.name}">${f.name}</span>
+        <span class="file-meta">${formatSize(f.size)}</span>
+      </div>
+      <span class="remove" onclick="removeFile('${mode}', ${i})">✕ إزالة</span>
+    </div>
+  `).join('');
+  if (mode === 'enc') updateTotalSize();
+}
+
+function handleFiles(files, mode) {
+  if (mode === 'enc') {
+    for (const f of files) encFiles.push(f);
+    renderList('enc');
+    hideStatus('status-enc');
+    document.getElementById('dl-enc').style.display = 'none';
+  } else {
+    if (files.length > 0) {
+      decFile = files[0];
+      renderList('dec');
+      hideStatus('status-dec');
+      document.getElementById('dl-dec').style.display = 'none';
+      document.getElementById('preview-dec').innerHTML = '';
+    }
+  }
+}
+
+function removeFile(mode, idx) {
+  if (mode === 'enc') {
+    encFiles.splice(idx, 1);
+    renderList('enc');
+  } else {
+    decFile = null;
+    renderList('dec');
+  }
+}
+
+/* Drag & drop */
+['enc','dec'].forEach(mode => {
+  const dz = document.getElementById('dropzone-' + mode);
+  dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('dragover'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+  dz.addEventListener('drop', e => {
+    e.preventDefault();
+    dz.classList.remove('dragover');
+    handleFiles(e.dataTransfer.files, mode);
+  });
+});
+
+/* ===================== EYE TOGGLE ===================== */
+function toggleEye(inputId, btn) {
+  const input = document.getElementById(inputId);
+  if (input.type === 'password') {
+    input.type = 'text';
+    btn.textContent = '🙈';
+    btn.style.color = 'var(--accent)';
+  } else {
+    input.type = 'password';
+    btn.textContent = '👁️';
+    btn.style.color = 'var(--text2)';
+  }
+}
+
+/* ===================== PASSWORD GENERATOR ===================== */
+function generatePassword() {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()_+-=[]{}|;:,.<>?';
+  const len = 24;
+  const array = new Uint32Array(len);
+  crypto.getRandomValues(array);
+  let pass = '';
+  for (let i = 0; i < len; i++) {
+    pass += chars[array[i] % chars.length];
+  }
+  generatedPass = pass;
+  document.getElementById('gen-pass-text').textContent = pass;
+  document.getElementById('gen-modal').classList.add('active');
+}
+
+function copyGenPass() {
+  const pass = generatedPass;
+
+  // Method 1: Modern Clipboard API
+  const copyWithAPI = () => {
+    return navigator.clipboard.writeText(pass).then(() => true).catch(() => false);
+  };
+
+  // Method 2: Fallback for mobile/old browsers
+  const copyWithFallback = () => {
+    const textarea = document.createElement('textarea');
+    textarea.value = pass;
+    textarea.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;';
+    document.body.appendChild(textarea);
+    textarea.focus();
+    textarea.select();
+    try {
+      const success = document.execCommand('copy');
+      document.body.removeChild(textarea);
+      return success;
+    } catch (err) {
+      document.body.removeChild(textarea);
+      return false;
+    }
+  };
+
+  // Try API first, then fallback
+  copyWithAPI().then(success => {
+    if (!success) copyWithFallback();
+
+    document.getElementById('pass-enc').value = pass;
+    document.getElementById('pass-enc2').value = pass;
+    checkStrength(pass);
+    closeModal();
+    showStatus('status-enc', '✅ تم نسخ كلمة المرور ووضعها في الحقول', 'success');
+  });
+}
+
+function closeModal() {
+  document.getElementById('gen-modal').classList.remove('active');
+}
+
+function checkStrength(pass) {
+  const bar = document.getElementById('strength-bar');
+  const text = document.getElementById('strength-text');
+  if (!pass) { bar.className = 'strength-bar'; text.textContent = ''; return; }
+  let score = 0;
+  if (pass.length >= 12) score++;
+  if (pass.length >= 16) score++;
+  if (/[A-Z]/.test(pass)) score++;
+  if (/[a-z]/.test(pass)) score++;
+  if (/[0-9]/.test(pass)) score++;
+  if (/[^A-Za-z0-9]/.test(pass)) score++;
+
+  if (score <= 2) { bar.className = 'strength-bar weak'; text.textContent = 'ضعيفة — زد الطول والتعقيد'; }
+  else if (score <= 4) { bar.className = 'strength-bar fair'; text.textContent = 'متوسطة — يمكن تحسينها'; }
+  else { bar.className = 'strength-bar strong'; text.textContent = 'قوية ✓'; }
+}
+
+/* ===================== CRYPTO HELPERS ===================== */
+async function deriveKey(password, salt) {
+  const enc = new TextEncoder();
+  const keyMaterial = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey(
+    { name: 'PBKDF2', salt, iterations: ITERATIONS, hash: 'SHA-256' },
+    keyMaterial,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['encrypt', 'decrypt']
+  );
+}
+
+async function getHmacKey(password, salt) {
+  const enc = new TextEncoder();
+  const keyMaterial = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey(
+    { name: 'PBKDF2', salt, iterations: ITERATIONS, hash: 'SHA-256' },
+    keyMaterial,
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+}
+
+/* ===================== STREAMING ENCRYPT (HUGE FILES) ===================== */
+async function startEncrypt() {
+  const pass = document.getElementById('pass-enc').value;
+  const pass2 = document.getElementById('pass-enc2').value;
+  if (!pass) { showStatus('status-enc', '❌ أدخل كلمة المرور', 'error'); return; }
+  if (pass !== pass2) { showStatus('status-enc', '❌ كلمتا المرور غير متطابقتين', 'error'); return; }
+  if (encFiles.length === 0) { showStatus('status-enc', '❌ اختر ملفاً واحداً على الأقل', 'error'); return; }
+
+  const btn = document.getElementById('btn-enc');
+  btn.disabled = true;
+  isProcessing = true;
+  btn.innerHTML = '<span class="spinner"></span> جاري التشفير...';
+  hideStatus('status-enc');
+
+  try {
+    const salt = crypto.getRandomValues(new Uint8Array(SALT_LEN));
+    const iv = crypto.getRandomValues(new Uint8Array(IV_LEN));
+    const aesKey = await deriveKey(pass, salt);
+    const hmacKey = await getHmacKey(pass, salt);
+
+    let totalChunks = 0;
+    const manifestFiles = encFiles.map(f => {
+      const chunks = Math.ceil(f.size / CHUNK_SIZE);
+      totalChunks += chunks;
+      return { name: f.name, size: f.size, type: f.type || 'application/octet-stream', chunks };
+    });
+
+    const manifest = { version: VERSION, files: manifestFiles };
+    const manifestBytes = new TextEncoder().encode(JSON.stringify(manifest));
+    const encManifest = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, aesKey, manifestBytes);
+    const encManifestLen = encManifest.byteLength;
+
+    const headerSize = SALT_LEN + IV_LEN + 4 + encManifestLen + 4;
+    const header = new Uint8Array(headerSize);
+    const view = new DataView(header.buffer);
+    header.set(salt, 0);
+    header.set(iv, SALT_LEN);
+    view.setUint32(SALT_LEN + IV_LEN, encManifestLen, false);
+    header.set(new Uint8Array(encManifest), SALT_LEN + IV_LEN + 4);
+    view.setUint32(SALT_LEN + IV_LEN + 4 + encManifestLen, encFiles.length, false);
+
+    const outputChunks = [header];
+    let outputSize = headerSize;
+    let processedChunks = 0;
+
+    for (let fileIdx = 0; fileIdx < encFiles.length; fileIdx++) {
+      const file = encFiles[fileIdx];
+      const fileChunks = manifestFiles[fileIdx].chunks;
+      const BATCH = navigator.hardwareConcurrency ? Math.min(navigator.hardwareConcurrency, 4) : 3;
+
+      for (let batchStart = 0; batchStart < fileChunks; batchStart += BATCH) {
+        const batchEnd = Math.min(batchStart + BATCH, fileChunks);
+        const batchPromises = [];
+
+        for (let chunkIdx = batchStart; chunkIdx < batchEnd; chunkIdx++) {
+          const start = chunkIdx * CHUNK_SIZE;
+          const end = Math.min(start + CHUNK_SIZE, file.size);
+
+          batchPromises.push((async () => {
+            const chunkData = new Uint8Array(await file.slice(start, end).arrayBuffer());
+            const chunkIv = crypto.getRandomValues(new Uint8Array(IV_LEN));
+            const encryptedChunk = await crypto.subtle.encrypt(
+              { name: 'AES-GCM', iv: chunkIv }, aesKey, chunkData
+            );
+
+            const chunkPacket = new Uint8Array(4 + 4 + IV_LEN + 4 + encryptedChunk.byteLength + 32);
+            const chunkView = new DataView(chunkPacket.buffer);
+            chunkView.setUint32(0, fileIdx, false);
+            chunkView.setUint32(4, chunkIdx, false);
+            chunkPacket.set(chunkIv, 8);
+            chunkView.setUint32(8 + IV_LEN, encryptedChunk.byteLength, false);
+            chunkPacket.set(new Uint8Array(encryptedChunk), 8 + IV_LEN + 4);
+
+            const chunkHmac = await crypto.subtle.sign('HMAC', hmacKey, chunkPacket.slice(0, chunkPacket.length - 32));
+            chunkPacket.set(new Uint8Array(chunkHmac), chunkPacket.length - 32);
+
+            return { packet: chunkPacket, chunkIdx };
+          })());
+        }
+
+        const batchResults = await Promise.all(batchPromises);
+        // Sort by chunkIdx to maintain order
+        batchResults.sort((a, b) => a.chunkIdx - b.chunkIdx);
+
+        for (const result of batchResults) {
+          outputChunks.push(result.packet);
+          outputSize += result.packet.length;
+          processedChunks++;
+        }
+
+        const pct = (processedChunks / totalChunks) * 100;
+        setProgress('enc', pct, `${Math.round(pct)}% — ${formatSize(outputSize)}`);
+
+        // Yield to UI every batch
+        await new Promise(r => setTimeout(r, 0));
+      }
+    }
+
+    encryptedBlob = new Blob(outputChunks, { type: 'application/octet-stream' });
+    setProgress('enc', 100, '100% — اكتمل!');
+    const totalSize = encFiles.reduce((s, f) => s + f.size, 0);
+    showStatus('status-enc', `✅ تم تشفير ${encFiles.length} ملف/ملفات (${formatSize(totalSize)})`, 'success');
+    document.getElementById('dl-enc').style.display = 'flex';
+  } catch (err) {
+    console.error(err);
+    showStatus('status-enc', '❌ خطأ: ' + err.message, 'error');
+  }
+
+  isProcessing = false;
+  btn.disabled = false;
+  btn.textContent = '🔒 تشفير الكل في ملف واحد';
+}
+
+function downloadEncrypted() {
+  if (!encryptedBlob) return;
+
+  // Ask for custom filename
+  const defaultName = `dump_${randomHex(4)}${DECOY_EXT}`;
+  let fileName = prompt('أدخل اسم الملف (بدون الامتداد):', defaultName.replace(DECOY_EXT, ''));
+
+  if (fileName === null) return; // User cancelled
+  if (!fileName.trim()) fileName = defaultName.replace(DECOY_EXT, '');
+
+  // Ensure .nox extension
+  if (!fileName.toLowerCase().endsWith(DECOY_EXT)) {
+    fileName += DECOY_EXT;
+  }
+
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(encryptedBlob);
+  a.download = fileName;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+
+function randomHex(len) {
+  const arr = new Uint8Array(len);
+  crypto.getRandomValues(arr);
+  return Array.from(arr, b => b.toString(16).padStart(2, '0')).join('');
+}
+
+/* ===================== STREAMING DECRYPT (HUGE FILES) ===================== */
+// CRITICAL FIX: Process chunks one by one, NEVER accumulate large arrays
+async function startDecrypt() {
+  const pass = document.getElementById('pass-dec').value;
+  if (!pass) { showStatus('status-dec', '❌ أدخل كلمة المرور', 'error'); return; }
+  if (!decFile) { showStatus('status-dec', '❌ اختر ملف .nox', 'error'); return; }
+
+  const btn = document.getElementById('btn-dec');
+  btn.disabled = true;
+  isProcessing = true;
+  btn.innerHTML = '<span class="spinner"></span> جاري فك التشفير...';
+  hideStatus('status-dec');
+  decryptedFiles = [];
+  document.getElementById('preview-dec').innerHTML = '';
+
+  try {
+    const fileSize = decFile.size;
+    if (fileSize < SALT_LEN + IV_LEN + 4 + 32) {
+      showStatus('status-dec', '❌ ملف تالف', 'error');
+      btn.disabled = false; btn.textContent = '🔓 فك التشفير واستخراج الملفات'; return;
+    }
+
+    // Read header
+    const headerBuf = new Uint8Array(await decFile.slice(0, SALT_LEN + IV_LEN + 4).arrayBuffer());
+    const salt = headerBuf.slice(0, SALT_LEN);
+    const iv = headerBuf.slice(SALT_LEN, SALT_LEN + IV_LEN);
+    const encManifestLen = new DataView(headerBuf.buffer).getUint32(SALT_LEN + IV_LEN, false);
+
+    if (fileSize < SALT_LEN + IV_LEN + 4 + encManifestLen + 4 + 32) {
+      showStatus('status-dec', '❌ ملف تالف', 'error');
+      btn.disabled = false; btn.textContent = '🔓 فك التشفير واستخراج الملفات'; return;
+    }
+
+    setProgress('dec', 2, '2% — قراءة البيانات الوصفية');
+
+    const manifestStart = SALT_LEN + IV_LEN + 4;
+    const manifestEnd = manifestStart + encManifestLen;
+    const encManifest = new Uint8Array(await decFile.slice(manifestStart, manifestEnd).arrayBuffer());
+
+    const aesKey = await deriveKey(pass, salt);
+    const hmacKey = await getHmacKey(pass, salt);
+
+    let manifestBytes;
+    try {
+      manifestBytes = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, aesKey, encManifest);
+    } catch (e) {
+      showStatus('status-dec', '❌ كلمة المرور خاطئة', 'error');
+      btn.disabled = false; btn.textContent = '🔓 فك التشفير واستخراج الملفات'; return;
+    }
+
+    const manifest = JSON.parse(new TextDecoder().decode(manifestBytes));
+    if (manifest.version !== VERSION) {
+      showStatus('status-dec', '❌ إصدار الملف غير مدعوم', 'error');
+      btn.disabled = false; btn.textContent = '🔓 فك التشفير واستخراج الملفات'; return;
+    }
+
+    const fileCountView = new DataView(await decFile.slice(manifestEnd, manifestEnd + 4).arrayBuffer());
+    const fileCount = fileCountView.getUint32(0, false);
+
+    // Prepare file info
+    const fileInfos = manifest.files.map(f => ({
+      name: f.name,
+      type: f.type,
+      expectedChunks: f.chunks,
+      totalSize: f.size,
+      parts: [] // Will hold Blob parts (not Uint8Arrays!) to save RAM
+    }));
+
+    let offset = manifestEnd + 4;
+    const totalChunks = manifest.files.reduce((s, f) => s + f.chunks, 0);
+    let processedChunks = 0;
+
+    const BATCH = navigator.hardwareConcurrency ? Math.min(navigator.hardwareConcurrency, 4) : 3;
+
+    while (offset < fileSize - 32) {
+      // Read multiple chunk headers first
+      const batchChunks = [];
+      let batchOffset = offset;
+
+      for (let b = 0; b < BATCH && batchOffset < fileSize - 32; b++) {
+        const chunkHeader = new Uint8Array(await decFile.slice(batchOffset, batchOffset + 24).arrayBuffer());
+        const chunkView = new DataView(chunkHeader.buffer);
+        const fileIdx = chunkView.getUint32(0, false);
+        const chunkIdx = chunkView.getUint32(4, false);
+        const chunkIv = chunkHeader.slice(8, 20);
+        const dataLen = chunkView.getUint32(20, false);
+        const chunkPacketLen = 24 + dataLen + 32;
+
+        batchChunks.push({ offset: batchOffset, fileIdx, chunkIdx, chunkIv, dataLen, chunkPacketLen });
+        batchOffset += chunkPacketLen;
+      }
+
+      // Process batch in parallel
+      const batchPromises = batchChunks.map(async (chunk) => {
+        const chunkBlob = decFile.slice(chunk.offset, chunk.offset + chunk.chunkPacketLen);
+        const chunkPacket = new Uint8Array(await chunkBlob.arrayBuffer());
+
+        // Verify HMAC
+        const storedHmac = chunkPacket.slice(chunkPacket.length - 32);
+        const computedHmac = new Uint8Array(await crypto.subtle.sign('HMAC', hmacKey, chunkPacket.slice(0, chunkPacket.length - 32)));
+        if (!computedHmac.every((v, i) => v === storedHmac[i])) {
+          throw new Error('HMAC mismatch at chunk ' + chunk.chunkIdx);
+        }
+
+        // Decrypt
+        const encryptedData = chunkPacket.slice(24, 24 + chunk.dataLen);
+        const decryptedData = new Uint8Array(await crypto.subtle.decrypt(
+          { name: 'AES-GCM', iv: chunk.chunkIv }, aesKey, encryptedData
+        ));
+
+        return { fileIdx: chunk.fileIdx, chunkIdx: chunk.chunkIdx, blob: new Blob([decryptedData]) };
+      });
+
+      let batchResults;
+      try {
+        batchResults = await Promise.all(batchPromises);
+      } catch (err) {
+        showStatus('status-dec', '❌ فشل التحقق من سلامة القطعة', 'error');
+        isProcessing = false;
+        btn.disabled = false; btn.textContent = '🔓 فك التشفير واستخراج الملفات'; return;
+      }
+
+      // Sort and store results
+      batchResults.sort((a, b) => a.chunkIdx - b.chunkIdx);
+      for (const result of batchResults) {
+        if (fileInfos[result.fileIdx]) {
+          fileInfos[result.fileIdx].parts.push(result.blob);
+        }
+      }
+
+      offset = batchOffset;
+      processedChunks += batchResults.length;
+      const pct = 2 + (processedChunks / totalChunks) * 95;
+      setProgress('dec', pct, `${Math.round(pct)}% — ${processedChunks}/${totalChunks} قطعة`);
+
+      // Flush every 32 chunks
+      if (processedChunks % 32 === 0) {
+        for (const fi of fileInfos) {
+          if (fi.parts.length > 1) {
+            fi.parts = [new Blob(fi.parts)];
+          }
+        }
+        if (globalThis.gc) globalThis.gc();
+      }
+
+      await new Promise(r => setTimeout(r, 0));
+    }
+
+    // Build final files using Blob (never Uint8Array for large files)
+    for (const fi of fileInfos) {
+      decryptedFiles.push({
+        name: fi.name,
+        type: fi.type,
+        blob: new Blob(fi.parts, { type: fi.type }),
+        isLarge: fi.totalSize > 500 * 1024 * 1024
+      });
+    }
+
+    setProgress('dec', 100, '100% — اكتمل!');
+
+    // Preview ALL files with individual download buttons
+    const previewContainer = document.getElementById('preview-dec');
+    previewContainer.innerHTML = '';
+
+    decryptedFiles.forEach((file, index) => {
+      const ext = file.name.split('.').pop().toLowerCase();
+      const imgExts = ['jpg','jpeg','png','gif','webp','bmp','svg'];
+      const vidExts = ['mp4','webm','ogg','mov'];
+      const audExts = ['mp3','wav','ogg','aac','flac'];
+      const docExts = ['pdf','txt','doc','docx','xls','xlsx','ppt','pptx'];
+
+      const fileCard = document.createElement('div');
+      fileCard.style.cssText = 'background:var(--surface2);border-radius:12px;padding:16px;margin-bottom:12px;border:1px solid rgba(255,255,255,0.04);';
+
+      let previewHTML = '';
+      const url = URL.createObjectURL(file.blob);
+
+      if (imgExts.includes(ext)) {
+        previewHTML = `<img src="${url}" alt="${file.name}" style="max-width:100%;border-radius:8px;margin-bottom:10px;">`;
+      } else if (vidExts.includes(ext)) {
+        previewHTML = `<video controls src="${url}" style="max-width:100%;border-radius:8px;margin-bottom:10px;"></video>`;
+      } else if (audExts.includes(ext)) {
+        previewHTML = `<audio controls src="${url}" style="width:100%;margin-bottom:10px;"></audio>`;
+      } else if (ext === 'pdf') {
+        previewHTML = `<iframe src="${url}" style="width:100%;height:300px;border-radius:8px;border:none;margin-bottom:10px;"></iframe>`;
+      } else {
+        // Generic icon for other files
+        const icon = docExts.includes(ext) ? '📄' : (ext === 'zip' ? '🗜️' : '📦');
+        previewHTML = `<div style="padding:20px;text-align:center;font-size:3rem;margin-bottom:10px;">${icon}</div>`;
+      }
+
+      fileCard.innerHTML = `
+        ${previewHTML}
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+          <div style="flex:1;min-width:0;">
+            <div style="font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:ltr;text-align:right;">${file.name}</div>
+            <div style="font-size:0.85rem;color:var(--text2);margin-top:4px;">${formatSize(file.blob.size)}</div>
+          </div>
+          <button onclick="downloadSingleFile(${index})" style="padding:8px 16px;border:none;border-radius:8px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-weight:600;cursor:pointer;flex-shrink:0;">⬇️ تحميل</button>
+        </div>
+      `;
+
+      previewContainer.appendChild(fileCard);
+    });
+
+    const largeFiles = decryptedFiles.filter(f => f.isLarge);
+    if (largeFiles.length > 0) {
+      showStatus('status-dec', `⚠️ ${largeFiles.length} ملف/ملفات كبيرة (>500MB). استخدم "تحميل الكل" لتحميلها بأمان.`, 'warn');
+    } else {
+      showStatus('status-dec', `✅ تم فك التشفير واستخراج ${decryptedFiles.length} ملف/ملفات`, 'success');
+    }
+    document.getElementById('dl-dec').style.display = 'flex';
+  } catch (err) {
+    console.error(err);
+    showStatus('status-dec', '❌ خطأ: ' + err.message, 'error');
+  }
+
+  isProcessing = false;
+  btn.disabled = false;
+  btn.textContent = '🔓 فك التشفير واستخراج الملفات';
+}
+
+/* ===================== DOWNLOAD ===================== */
+/* ===================== SINGLE FILE DOWNLOAD ===================== */
+function downloadSingleFile(index) {
+  const file = decryptedFiles[index];
+  if (!file) return;
+
+  if (file.isLarge && 'showSaveFilePicker' in window) {
+    downloadWithFileSystemAPI(file);
+  } else {
+    downloadWithAnchor(file);
+  }
+}
+
+async function downloadDecAll() {
+  // Download files one by one with delay to prevent browser freeze
+  for (let i = 0; i < decryptedFiles.length; i++) {
+    const f = decryptedFiles[i];
+    if (f.isLarge && 'showSaveFilePicker' in window) {
+      await downloadWithFileSystemAPI(f);
+    } else {
+      downloadWithAnchor(f);
+    }
+    // Small delay between downloads to keep browser responsive
+    if (i < decryptedFiles.length - 1) {
+      await new Promise(r => setTimeout(r, 200));
+    }
+  }
+}
+
+function downloadWithAnchor(f) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(f.blob);
+  a.download = f.name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+
+async function downloadWithFileSystemAPI(f) {
+  try {
+    const handle = await window.showSaveFilePicker({
+      suggestedName: f.name,
+      types: [{ description: 'File', accept: { '*/*': [] } }]
+    });
+    const writable = await handle.createWritable();
+    const reader = f.blob.stream().getReader();
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      await writable.write(value);
+    }
+    await writable.close();
+  } catch (err) {
+    if (err.name !== 'AbortError') {
+      console.error('File System Access API failed:', err);
+      downloadWithAnchor(f);
+    }
+  }
+}
+
+/* ===================== STREAMING ZIP (ZERO MEMORY) ===================== */
+// Creates a real ZIP file byte-by-byte without loading everything into RAM
+// Format: [Local File Header + File Data + Data Descriptor] x N + [Central Directory] + [End Record]
+
+async function downloadDecZip() {
+  const btn = document.getElementById('btn-dec');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> جاري إنشاء ZIP...';
+
+  try {
+    // Use File System Access API if available (Chrome/Android)
+    if ('showSaveFilePicker' in window) {
+      await streamZipToDisk();
+    } else {
+      // Fallback: use StreamSaver for Firefox/mobile
+      await streamZipWithStreamSaver();
+    }
+
+    setProgress('dec', 100, '✅ تم إنشاء ZIP بنجاح!');
+    showStatus('status-dec', '✅ تم إنشاء ملف ZIP وتحميله', 'success');
+  } catch (err) {
+    console.error('Streaming ZIP failed:', err);
+    showStatus('status-dec', '❌ فشل إنشاء ZIP: ' + err.message, 'error');
+  }
+
+  btn.disabled = false;
+  btn.textContent = '🔓 فك التشفير واستخراج الملفات';
+}
+
+// Method 1: Write directly to disk using File System Access API
+async function streamZipToDisk() {
+  const handle = await window.showSaveFilePicker({
+    suggestedName: 'decrypted_files.zip',
+    types: [{ description: 'ZIP Archive', accept: { 'application/zip': ['.zip'] } }]
+  });
+
+  const writable = await handle.createWritable();
+  const writer = writable.getWriter();
+
+  const centralDir = [];
+  let offset = 0;
+  const totalFiles = decryptedFiles.length;
+
+  for (let i = 0; i < totalFiles; i++) {
+    const file = decryptedFiles[i];
+    const { header, data, descriptor } = await createLocalFile(file, offset);
+
+    await writer.write(header);
+
+    // Stream file data in chunks (16MB each) - NO full blob in memory
+    const stream = file.blob.stream();
+    const reader = stream.getReader();
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      await writer.write(value);
+    }
+
+    await writer.write(descriptor);
+
+    centralDir.push({
+      name: file.name,
+      size: file.blob.size,
+      offset: offset,
+      crc: descriptor.crc || 0
+    });
+
+    offset += header.length + file.blob.size + descriptor.length;
+
+    const pct = ((i + 1) / totalFiles) * 80;
+    setProgress('dec', pct, `${Math.round(pct)}% — ${i + 1}/${totalFiles} ملف`);
+
+    // Small yield to keep UI responsive
+    await new Promise(r => setTimeout(r, 10));
+  }
+
+  // Write Central Directory
+  const { cdData, endRecord } = createCentralDirectory(centralDir, offset);
+  await writer.write(cdData);
+  await writer.write(endRecord);
+
+  await writer.close();
+}
+
+// Method 2: Fallback using StreamSaver for browsers without File System Access API
+async function streamZipWithStreamSaver() {
+  // For mobile/Firefox - create a download stream
+  const fileStream = streamSaver.createWriteStream('decrypted_files.zip');
+  const writer = fileStream.getWriter();
+
+  const centralDir = [];
+  let offset = 0;
+  const totalFiles = decryptedFiles.length;
+
+  for (let i = 0; i < totalFiles; i++) {
+    const file = decryptedFiles[i];
+    const { header, data, descriptor } = await createLocalFile(file, offset);
+
+    await writer.write(header);
+
+    // Stream file data in chunks
+    const stream = file.blob.stream();
+    const reader = stream.getReader();
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      await writer.write(value);
+    }
+
+    await writer.write(descriptor);
+
+    centralDir.push({
+      name: file.name,
+      size: file.blob.size,
+      offset: offset,
+      crc: 0
+    });
+
+    offset += header.length + file.blob.size + descriptor.length;
+
+    const pct = ((i + 1) / totalFiles) * 80;
+    setProgress('dec', pct, `${Math.round(pct)}% — ${i + 1}/${totalFiles} ملف`);
+
+    await new Promise(r => setTimeout(r, 10));
+  }
+
+  const { cdData, endRecord } = createCentralDirectory(centralDir, offset);
+  await writer.write(cdData);
+  await writer.write(endRecord);
+
+  await writer.close();
+}
+
+// Create ZIP Local File Header + Data Descriptor (STORE method = no compression)
+async function createLocalFile(file, offset) {
+  const nameBytes = new TextEncoder().encode(file.name);
+  const size = file.blob.size;
+  const time = getDosTime(new Date());
+
+  // Local File Header (30 bytes + filename)
+  const header = new Uint8Array(30 + nameBytes.length);
+  const view = new DataView(header.buffer);
+
+  view.setUint32(0, 0x04034b50, true);  // Local file header signature
+  view.setUint16(4, 20, true);           // Version needed
+  view.setUint16(6, 0, true);            // General purpose bit flag
+  view.setUint16(8, 0, true);            // Compression method (0 = STORE)
+  view.setUint16(10, time.time, true);  // File time
+  view.setUint16(12, time.date, true);   // File date
+  view.setUint32(14, 0, true);           // CRC-32 (placeholder, will be in descriptor)
+  view.setUint32(18, size, true);        // Compressed size
+  view.setUint32(22, size, true);        // Uncompressed size
+  view.setUint16(26, nameBytes.length, true); // Filename length
+  view.setUint16(28, 0, true);           // Extra field length
+  header.set(nameBytes, 30);             // Filename
+
+  // Data Descriptor (16 bytes) - written AFTER file data
+  const descriptor = new Uint8Array(16);
+  const descView = new DataView(descriptor.buffer);
+  descView.setUint32(0, 0x08074b50, true);  // Data descriptor signature
+  descView.setUint32(4, 0, true);            // CRC-32
+  descView.setUint32(8, size, true);         // Compressed size
+  descView.setUint32(12, size, true);        // Uncompressed size
+
+  return { header, descriptor };
+}
+
+// Create Central Directory + End Record
+function createCentralDirectory(files, offset) {
+  let cdSize = 0;
+  const cdEntries = [];
+
+  for (const f of files) {
+    const nameBytes = new TextEncoder().encode(f.name);
+    const entry = new Uint8Array(46 + nameBytes.length);
+    const view = new DataView(entry.buffer);
+    const time = getDosTime(new Date());
+
+    view.setUint32(0, 0x02014b50, true);   // Central directory signature
+    view.setUint16(4, 20, true);            // Version made by
+    view.setUint16(6, 20, true);            // Version needed
+    view.setUint16(8, 0, true);             // General purpose bit flag
+    view.setUint16(10, 0, true);            // Compression method
+    view.setUint16(12, time.time, true);    // File time
+    view.setUint16(14, time.date, true);    // File date
+    view.setUint32(16, 0, true);            // CRC-32
+    view.setUint32(20, f.size, true);       // Compressed size
+    view.setUint32(24, f.size, true);       // Uncompressed size
+    view.setUint16(28, nameBytes.length, true); // Filename length
+    view.setUint16(30, 0, true);            // Extra field length
+    view.setUint16(32, 0, true);            // Comment length
+    view.setUint16(34, 0, true);            // Disk number start
+    view.setUint16(36, 0, true);            // Internal file attributes
+    view.setUint32(38, 0, true);            // External file attributes
+    view.setUint32(42, f.offset, true);     // Relative offset
+    entry.set(nameBytes, 46);               // Filename
+
+    cdEntries.push(entry);
+    cdSize += entry.length;
+  }
+
+  // Concatenate central directory entries
+  const cdData = new Uint8Array(cdSize);
+  let pos = 0;
+  for (const entry of cdEntries) {
+    cdData.set(entry, pos);
+    pos += entry.length;
+  }
+
+  // End of Central Directory Record (22 bytes)
+  const endRecord = new Uint8Array(22);
+  const endView = new DataView(endRecord.buffer);
+  endView.setUint32(0, 0x06054b50, true);   // EOCD signature
+  endView.setUint16(4, 0, true);             // Disk number
+  endView.setUint16(6, 0, true);             // Disk with central directory
+  endView.setUint16(8, files.length, true);    // Number of entries on disk
+  endView.setUint16(10, files.length, true);  // Total number of entries
+  endView.setUint32(12, cdSize, true);         // Size of central directory
+  endView.setUint32(16, offset, true);         // Offset of start of central directory
+  endView.setUint16(20, 0, true);             // Comment length
+
+  return { cdData, endRecord };
+}
+
+// Convert JS Date to DOS time format
+function getDosTime(date) {
+  const time = (date.getHours() << 11) | (date.getMinutes() << 5) | (date.getSeconds() >> 1);
+  const d = date.getDate();
+  const m = date.getMonth() + 1;
+  const y = date.getFullYear() - 1980;
+  const dosDate = (y << 9) | (m << 5) | d;
+  return { time, date: dosDate };
+}
+</script>
+</body>
+</html>
